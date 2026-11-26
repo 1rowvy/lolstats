@@ -1,0 +1,10 @@
+:root {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  color: #e8e6e3;
+  background: #0e1116;
+}
+.container {
+  margin: 0;
+  padding-top: 20vh;
+  text-align: center;
+}
