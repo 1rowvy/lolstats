@@ -1,6 +1,6 @@
 [package]
 name = "lolstats"
-version = "0.2.0"
+version = "0.3.0"
 description = "Learn League of Legends: reference, quizzes, build advisor, live coach, stats"
 authors = ["rowvy"]
 edition = "2024"
