@@ -6,11 +6,18 @@ import type { ChampionGuide } from "./types";
 import { Garen } from "./Garen";
 import { Malphite } from "./Malphite";
 import { Darius } from "./Darius";
+// jungle
+import { Warwick } from "./Warwick";
+import { Amumu } from "./Amumu";
+import { MasterYi } from "./MasterYi";
 
 export const HAND_GUIDES: Record<string, ChampionGuide> = {
   Garen,
   Malphite,
   Darius,
+  Warwick,
+  Amumu,
+  MasterYi,
 };
 
 export function hasHandGuide(championId: string): boolean {
