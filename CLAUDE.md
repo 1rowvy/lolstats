@@ -1,7 +1,9 @@
 # CLAUDE.md
 
-lolstats is a Tauri 2 + React 19 + TypeScript + Vite desktop app that helps a beginner learn League of Legends:
-a reference (champions/items), guides, quizzes, a champ-select build advisor, a live in-game coach and match stats.
+lolstats is a Tauri 2 + React 19 + TypeScript + Vite desktop app that helps a beginner learn League of Legends.
+The core feature is **champion guides**: how to play each champion and what to build, always with the reason why.
+Around it: a reference (champions/items), general beginner guides, quizzes, a champ-select advisor,
+a live in-game coach and match stats.
 The roadmap with checkboxes is in `PLAN.md`. Keep it updated when you finish or change a step.
 
 ## Context
@@ -19,6 +21,7 @@ npm run tauri dev        # run the app (Vite on :1420 + Rust)
 npm run build            # tsc + vite build (frontend type check)
 cd src-tauri && cargo check && cargo clippy
 npm run tauri build      # local bundle for the current OS
+npm run check:guides     # validate hand-written guides against the current patch (once scripts/check-guides.ts exists)
 ```
 
 Releases: bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a `v*` tag.
@@ -35,9 +38,25 @@ Releases: bump the version in `package.json`, `src-tauri/tauri.conf.json` and `s
     used **only** for 127.0.0.1.
   - LCU and Riot API commands must keep their **allowlist of GET paths**. Never expose a generic proxy,
     and never send POST/PUT/PATCH/DELETE to the LCU.
-- `src/lib/`: invoke wrappers, Data Dragon helpers (image URLs, HTML cleanup), the build engine, the live coach and demo simulator, stats aggregation.
+- `src/lib/`: invoke wrappers, Data Dragon helpers (image URLs, HTML cleanup), `archetype.ts`, the build/rune engine
+  (`builds.ts`), guide assembly (`guides.ts`), the live coach and demo simulator, stats aggregation.
+- `src/data/champions/<ChampionId>.ts`: hand-written guides typed as `ChampionGuide`, registered in `index.ts`.
+  `<ChampionId>` is the Data Dragon id (`MissFortune`, `MasterYi`), not the display name.
 - `src/pages/`: one component per sidebar tab. Navigation is simple state in `App.tsx` (no router).
 - Images load directly from the Data Dragon CDN (`csp` is null in `tauri.conf.json`).
+
+## Champion guides
+
+- Every champion has a guide. Hand-written guides exist for the beginner pool listed in `PLAN.md`; every other
+  champion gets an auto-guide built from Data Dragon (`allytips`, `enemytips`, spells, `info`, tags) plus its
+  archetype texts in `src/data/archetypes.ts`. `guides.ts` merges them field by field: hand-written wins, the
+  auto-guide fills the gaps. The UI marks auto-guides as automatic.
+- Guide text is in Russian, written for a beginner: short sentences, no unexplained slang (or link to the glossary).
+  Every build item, rune, summoner spell, skill-order choice and combo needs a `reason`.
+- Reference items, runes and summoner spells **by ID**, never by name. Names and icons come from Data Dragon.
+- Each hand-written guide stores the `patch` it was written for. When editing one, update `patch`.
+- Write guides yourself. Do not copy text from u.gg, op.gg, mobafire, the wiki, etc.
+- Run `npm run check:guides` after adding or editing a guide.
 
 ## Rules
 
