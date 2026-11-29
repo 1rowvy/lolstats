@@ -7,6 +7,8 @@ import Champions from "./pages/Champions";
 import ChampionGuide from "./pages/ChampionGuide";
 import Items from "./pages/Items";
 import Placeholder from "./pages/Placeholder";
+import Learn from "./pages/Learn";
+import Quiz from "./pages/Quiz";
 
 const MENU: { tab: Tab; label: string; icon: string }[] = [
   { tab: "home", label: "Главная", icon: "⌂" },
@@ -21,8 +23,6 @@ const MENU: { tab: Tab; label: string; icon: string }[] = [
 ];
 
 const PLACEHOLDERS: Partial<Record<Tab, [string, string]>> = {
-  learn: ["Обучение", "Общие гайды для новичка: карта, роли, фарм, обзор, объекты, словарь сленга."],
-  quiz: ["Квизы", "Проверь себя: чья способность, какая клавиша, сколько стоит предмет."],
   champselect: ["Выбор чемпиона", "Подключение к клиенту LoL: гайд и сборка под врагов прямо на стадии выбора."],
   live: ["Live-тренер", "Подсказки во время матча: фарм, золото, следующая покупка."],
   stats: ["Статистика", "Твои матчи, винрейт, KDA и советы, что улучшить."],
@@ -36,6 +36,8 @@ function Shell() {
   const [tab, setTab] = useState<Tab>((initTab as Tab) || "home");
   const [championId, setChampionId] = useState<string | null>(initTab === "guide" ? initId : null);
   const [itemId, setItemId] = useState<string | null>(initTab === "items" ? initId : null);
+  const [articleId, setArticleId] = useState<string | null>(initTab === "learn" ? initId : null);
+  const [quizId, setQuizId] = useState<string | null>(initTab === "quiz" ? initId : null);
   const mainRef = useRef<HTMLElement>(null);
 
   const go = useCallback((t: Tab) => {
@@ -49,6 +51,8 @@ function Shell() {
       go,
       championId,
       itemId,
+      articleId,
+      quizId,
       openChampion: (id) => {
         setChampionId(id);
         go("guide");
@@ -57,8 +61,16 @@ function Shell() {
         setItemId(id);
         setTab("items");
       },
+      openArticle: (id) => {
+        setArticleId(id);
+        go("learn");
+      },
+      openQuiz: (id) => {
+        setQuizId(id);
+        go("quiz");
+      },
     }),
-    [tab, go, championId, itemId],
+    [tab, go, championId, itemId, articleId, quizId],
   );
 
   const activeMenu = tab === "guide" ? "champions" : tab;
@@ -71,7 +83,13 @@ function Shell() {
           <div className="brand">lolstats</div>
           <nav>
             {MENU.map((m) => (
-              <button key={m.tab} className={`menu-item ${activeMenu === m.tab ? "on" : ""}`} onClick={() => go(m.tab)}>
+              <button key={m.tab} className={`menu-item ${activeMenu === m.tab ? "on" : ""}`} onClick={() => {
+                  // The sidebar always opens the overview of Learn and Quiz.
+                  if (m.tab === "learn") setArticleId(null);
+                  if (m.tab === "quiz") setQuizId(null);
+                  go(m.tab);
+                }}
+              >
                 <span className="menu-icon">{m.icon}</span>
                 {m.label}
               </button>
@@ -87,6 +105,8 @@ function Shell() {
           {tab === "champions" && <Champions />}
           {tab === "guide" && <ChampionGuide key={championId ?? ""} />}
           {tab === "items" && <Items />}
+          {tab === "learn" && <Learn key={articleId ?? ""} />}
+          {tab === "quiz" && <Quiz key={quizId ?? ""} />}
           {placeholder && <Placeholder title={placeholder[0]} text={placeholder[1]} />}
         </main>
       </div>

@@ -2,6 +2,7 @@
 // Every component that uses the same key sees updates immediately.
 
 import { useCallback, useSyncExternalStore } from "react";
+import { LEARNING_PLAN } from "../data/learn/plan";
 
 const PREFIX = "lolstats:";
 const listeners = new Map<string, Set<() => void>>();
@@ -62,4 +63,29 @@ export function useFavorites() {
     [setFavorites],
   );
   return { favorites, isFavorite: (id: string) => favorites.includes(id), toggle };
+}
+
+const STEP_IDS = new Set(LEARNING_PLAN.flatMap((s) => s.steps.map((st) => st.id)));
+
+/** Learning plan checkboxes. */
+export function usePlanProgress() {
+  const [done, setDone] = useStored<string[]>("learning-plan", EMPTY);
+  const toggle = useCallback(
+    (id: string) => setDone((prev) => (prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id])),
+    [setDone],
+  );
+  return { done, toggle, count: done.filter((id) => STEP_IDS.has(id)).length };
+}
+
+export interface QuizRecord {
+  best: number;
+  played: number;
+  correct: number;
+}
+
+const NO_RECORDS: Record<string, QuizRecord> = {};
+
+/** Best streak and totals per quiz. */
+export function useQuizRecords() {
+  return useStored<Record<string, QuizRecord>>("quiz-records", NO_RECORDS);
 }

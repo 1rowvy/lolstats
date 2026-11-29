@@ -7,8 +7,14 @@ export interface Nav {
   go: (tab: Tab) => void;
   openChampion: (id: string) => void;
   openItem: (id: string) => void;
+  /** open a learning article (or the glossary) */
+  openArticle: (id: string) => void;
+  /** open a quiz by id */
+  openQuiz: (id: string) => void;
   championId: string | null;
   itemId: string | null;
+  articleId: string | null;
+  quizId: string | null;
 }
 
 export const NavContext = createContext<Nav | null>(null);

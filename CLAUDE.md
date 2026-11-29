@@ -39,7 +39,8 @@ Releases: bump the version in `package.json`, `src-tauri/tauri.conf.json` and `s
   - LCU and Riot API commands must keep their **allowlist of GET paths**. Never expose a generic proxy,
     and never send POST/PUT/PATCH/DELETE to the LCU.
 - `src/lib/`: invoke wrappers, Data Dragon helpers (image URLs, HTML cleanup), `archetype.ts`, the build/rune engine
-  (`builds.ts`), guide assembly (`guides.ts`), the live coach and demo simulator, stats aggregation.
+  (`builds.ts`), guide assembly (`guides.ts`), quiz generators (`quiz.ts`), localStorage state (`storage.ts`),
+  the live coach and demo simulator, stats aggregation.
 - `src/data/champions/<ChampionId>.ts`: hand-written guides typed as `ChampionGuide`, registered in `index.ts`.
   `<ChampionId>` is the Data Dragon id (`MissFortune`, `MasterYi`), not the display name.
 - `src/pages/`: one component per sidebar tab. Navigation is simple state in `App.tsx` (no router).

@@ -400,12 +400,12 @@ export const COUNTER_REASON: Record<keyof typeof COUNTERS, (champs: Champion[]) 
   cleanse: (c) => `Снимает контроль: у врагов много оглушений и обездвиживаний (${names(c)}). Освобождаешься и убегаешь или продолжаешь бой.`,
 };
 
-interface Need {
+export interface Need {
   kind: keyof typeof COUNTERS;
   champs: Champion[];
 }
 
-function enemyNeeds(p: EnemyProfile): Need[] {
+export function enemyNeeds(p: EnemyProfile): Need[] {
   const needs: Need[] = [];
   if (p.assassins.length >= 2) needs.push({ kind: "antiburst", champs: p.assassins });
   if (p.healers.length >= 2 || p.healers.some((h) => ["Soraka", "Yuumi", "Aatrox", "Vladimir", "DrMundo", "Warwick", "Sylas"].includes(h.id)))

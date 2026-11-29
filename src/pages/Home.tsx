@@ -1,6 +1,7 @@
 import { useGameData } from "../lib/data";
 import { useNav } from "../lib/nav";
-import { useFavorites } from "../lib/storage";
+import { useFavorites, usePlanProgress } from "../lib/storage";
+import { PLAN_STEP_COUNT } from "../data/learn/plan";
 import { ChampionIcon } from "../components/Icons";
 import { hasHandGuide } from "../data/champions";
 
@@ -31,6 +32,7 @@ export default function Home() {
   const { version, offline } = useGameData();
   const nav = useNav();
   const { favorites } = useFavorites();
+  const plan = usePlanProgress();
   return (
     <div className="page">
       <header className="page-head">
@@ -40,6 +42,19 @@ export default function Home() {
           {offline && " (без интернета, используются сохранённые данные)"}
         </p>
       </header>
+
+      <div className="card">
+        <h3>План обучения</h3>
+        <div className="progress">
+          <div className="progress-bar" style={{ width: `${(plan.count / PLAN_STEP_COUNT) * 100}%` }} />
+        </div>
+        <p className="muted small">
+          Выполнено {plan.count} из {PLAN_STEP_COUNT} шагов.{" "}
+          <button className="link" onClick={() => nav.go("learn")}>
+            {plan.count ? "Продолжить →" : "Начать →"}
+          </button>
+        </p>
+      </div>
 
       <div className="card">
         <h3>Мои чемпионы</h3>
