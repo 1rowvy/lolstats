@@ -18,6 +18,10 @@ import { Malzahar } from "./Malzahar";
 import { MissFortune } from "./MissFortune";
 import { Ashe } from "./Ashe";
 import { Caitlyn } from "./Caitlyn";
+// support
+import { Leona } from "./Leona";
+import { Soraka } from "./Soraka";
+import { Morgana } from "./Morgana";
 
 export const HAND_GUIDES: Record<string, ChampionGuide> = {
   Garen,
@@ -32,6 +36,9 @@ export const HAND_GUIDES: Record<string, ChampionGuide> = {
   MissFortune,
   Ashe,
   Caitlyn,
+  Leona,
+  Soraka,
+  Morgana,
 };
 
 export function hasHandGuide(championId: string): boolean {
