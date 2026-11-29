@@ -250,7 +250,10 @@ export default function ChampionGuide() {
   const [roleState, setRole] = useState<{ champ: string; role: Role } | null>(null);
   const role = roleState && roleState.champ === champ?.id ? roleState.role : mainRoles[0];
   const [enemies, setEnemies] = useState<string[]>([]);
-  const [section, setSection] = useState<Section>("play");
+  // Dev only: `#guide/Garen/build` opens a tab directly (handy for screenshots).
+  const [section, setSection] = useState<Section>(
+    () => (import.meta.env.DEV && (location.hash.split("/")[2] as Section)) || "play",
+  );
 
   const g = useMemo(
     () => (champ && role ? resolveGuide(data, champ, role, enemies.map((id) => data.champions[id])) : null),
