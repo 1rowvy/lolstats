@@ -12,11 +12,19 @@ export interface Reasoned<T> {
 
 export type SpellKey = "Q" | "W" | "E" | "R";
 
+/**
+ * One step of a combo: an ability key, a basic attack (`AA`), or a summoner spell by its numeric
+ * Data Dragon key (`S4` = Flash, `S14` = Ignite). A trailing `2` means a recast (`R2`).
+ */
+export type ComboKey = SpellKey | `${SpellKey}2` | "AA" | `S${number}`;
+
 export interface GuideBuild {
-  start?: Reasoned<string>[];
+  /** starting items; `count` for potions */
+  start?: (Reasoned<string> & { count?: number })[];
   boots?: Reasoned<string>;
+  /** first three legendary items, in order */
   core?: Reasoned<string>[];
-  /** items 4–6 in the usual order */
+  /** legendary items 4–5 in the usual order */
   full?: Reasoned<string>[];
   situational?: Reasoned<string>[];
 }
@@ -41,6 +49,29 @@ export interface RoleGuide {
   skillOrder?: { levels: SpellKey[]; reason: string };
 }
 
+export interface GamePlan {
+  /** levels 1–5 */
+  early?: string;
+  afterSix?: string;
+  mid?: string;
+  late?: string;
+  teamfight?: string;
+}
+
+export interface Combo {
+  name: string;
+  keys: ComboKey[];
+  when: string;
+  reason: string;
+}
+
+export interface Matchup {
+  /** Data Dragon champion id */
+  champion: string;
+  difficulty: "easy" | "hard";
+  tip: string;
+}
+
 export interface ChampionGuide {
   /** patch the guide was written for, e.g. "16.23" */
   patch: string;
@@ -50,10 +81,10 @@ export interface ChampionGuide {
   summary?: string;
   strengths?: string[];
   weaknesses?: string[];
-  combos?: { keys: string[]; when: string; reason: string }[];
-  gamePlan?: { early?: string; afterSix?: string; mid?: string; late?: string; teamfight?: string };
+  combos?: Combo[];
+  gamePlan?: GamePlan;
   powerSpikes?: string[];
-  matchups?: { champion: string; difficulty: "easy" | "hard"; tip: string }[];
+  matchups?: Matchup[];
   mistakes?: string[];
   /** per-role build, runes, spells and skill order */
   byRole?: Partial<Record<Role, RoleGuide>>;

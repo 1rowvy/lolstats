@@ -15,7 +15,7 @@ import {
   type Archetype,
 } from "./archetype";
 import { championRoles, type Role } from "../data/roles";
-import type { SpellKey } from "../data/champions/types";
+import type { GuideRunes, Reasoned, RoleGuide, SpellKey } from "../data/champions/types";
 
 export interface Pick<T = string> {
   id: T;
@@ -324,9 +324,9 @@ export function analyzeEnemies(enemies: Champion[]): EnemyProfile {
   return p;
 }
 
-type Family = "ad_carry" | "ad_bruiser" | "ap" | "tank" | "support";
+export type Family = "ad_carry" | "ad_bruiser" | "ap" | "tank" | "support";
 
-function family(a: Archetype): Family {
+export function family(a: Archetype): Family {
   switch (a) {
     case "marksman":
     case "assassin_ad":
@@ -345,7 +345,7 @@ function family(a: Archetype): Family {
 }
 
 /** Counter items per need, by item family, in fallback order. */
-const COUNTERS: Record<"antiheal" | "pen" | "armor" | "mr" | "antiburst" | "cleanse", Record<Family, string[]>> = {
+export const COUNTERS: Record<"antiheal" | "pen" | "armor" | "mr" | "antiburst" | "cleanse", Record<Family, string[]>> = {
   antiheal: {
     ad_carry: ["3033", "3123"],
     ad_bruiser: ["6609", "3123"],
@@ -390,7 +390,7 @@ const COUNTERS: Record<"antiheal" | "pen" | "armor" | "mr" | "antiburst" | "clea
   },
 };
 
-const COUNTER_REASON: Record<keyof typeof COUNTERS, (champs: Champion[]) => string> = {
+export const COUNTER_REASON: Record<keyof typeof COUNTERS, (champs: Champion[]) => string> = {
   antiheal: (c) =>
     `Антихил (Раны) режет лечение врага на 40%. Против ${names(c)}: без него они восстанавливают здоровье быстрее, чем ты наносишь урон.`,
   pen: (c) => `Пробивание: у врага танки (${names(c)}) с большой бронёй или сопротивлением магии. Без пробивания урон по ним очень слабый.`,
@@ -441,29 +441,39 @@ const SPELL_REASONS: Record<string, string> = {
   [BARRIER]: "Щит на короткое время: переживаешь взрывной урон.",
 };
 
-function summonersFor(role: Role, archetype: Archetype, p: EnemyProfile | null, available: Record<string, unknown>): Pick[] {
+function summonersFor(
+  role: Role,
+  archetype: Archetype,
+  p: EnemyProfile | null,
+  available: Record<string, unknown>,
+  hand?: Reasoned<string>[],
+): Pick[] {
   let second: string;
   let reason: string | undefined;
-  if (role === "jungle") second = SMITE;
+  let first: [string, string] = [FLASH, SPELL_REASONS[FLASH]];
+  let secondReason: string | undefined;
+  const handOk = hand?.filter((s) => s.id in available) ?? [];
+  if (handOk.length === 2) {
+    first = [handOk[0].id, handOk[0].reason];
+    second = handOk[1].id;
+    secondReason = handOk[1].reason;
+  } else if (role === "jungle") second = SMITE;
   else if (role === "top") second = TELEPORT;
   else if (role === "mid") second = archetype === "assassin_ad" || archetype === "assassin_ap" ? IGNITE : TELEPORT;
   else if (role === "bot") second = HEAL;
   else second = archetype === "enchanter" ? EXHAUST : IGNITE;
 
-  if (p && role === "support" && p.assassins.length >= 2 && second !== EXHAUST) {
+  if (p && role === "support" && p.assassins.length >= 2 && second !== EXHAUST && first[0] !== EXHAUST) {
     second = EXHAUST;
     reason = `Изнурение против убийц (${names(p.assassins)}): уменьшает их урон, и твой стрелок переживёт нападение.`;
   }
-  if (p && role === "bot" && p.cc.length >= 4) {
+  if (p && role === "bot" && p.cc.length >= 4 && first[0] !== CLEANSE) {
     second = CLEANSE;
     reason = `Очищение: у врагов очень много контроля (${names(p.cc)}). Сняв оглушение, ты успеешь убежать.`;
   }
 
   const out: Pick[] = [];
-  for (const [id, r] of [
-    [FLASH, SPELL_REASONS[FLASH]],
-    [second, reason ?? SPELL_REASONS[second]],
-  ] as const) {
+  for (const [id, r] of [first, [second, reason ?? secondReason ?? SPELL_REASONS[second]]] as const) {
     if (id in available) out.push({ id, reason: r, adapted: r === reason && reason !== undefined });
   }
   return out;
@@ -473,10 +483,28 @@ function summonersFor(role: Role, archetype: Archetype, p: EnemyProfile | null, 
 // Build
 // ---------------------------------------------------------------------------------------------
 
-export function buildFor(data: GameData, champ: Champion, role?: Role, enemies: Champion[] = []): Build {
+/** Hand-written picks go first in each slot; the archetype defaults stay as fallbacks. */
+function withHand(defaults: Slot[], hand: Reasoned<string>[] | undefined): Slot[] {
+  if (!hand?.length) return defaults;
+  const n = Math.max(defaults.length, hand.length);
+  return Array.from({ length: n }, (_, i) => [...(hand[i] ? [[hand[i].id, hand[i].reason] as Choice] : []), ...(defaults[i] ?? [])]);
+}
+
+/**
+ * Build for a champion in a role. `hand` is the role part of a hand-written guide: its items replace the
+ * archetype defaults where they exist in the current patch, then the enemy adaptation runs on top.
+ */
+export function buildFor(data: GameData, champ: Champion, role?: Role, enemies: Champion[] = [], hand?: RoleGuide): Build {
   const r = role ?? championRoles(champ.id, champ.tags)[0];
   const archetype = archetypeFor(champ, r);
-  const def = BUILDS[archetype];
+  const hb = hand?.build;
+  const base = BUILDS[archetype];
+  const def: ArchetypeBuild = {
+    start: base.start,
+    boots: hb?.boots ? [[hb.boots.id, hb.boots.reason], ...base.boots] : base.boots,
+    core: withHand(base.core, hb?.core),
+    late: withHand(base.late, hb?.full),
+  };
   const items = data.items;
   const taken = new Set<string>();
   const notes: string[] = [];
@@ -484,7 +512,10 @@ export function buildFor(data: GameData, champ: Champion, role?: Role, enemies: 
 
   // Start
   const start: Pick[] = [];
-  if (r === "jungle") {
+  const handStart = hb?.start?.filter((s) => s.id in items) ?? [];
+  if (handStart.length) {
+    start.push(...handStart.map((s) => ({ id: s.id, reason: s.reason, count: s.count })));
+  } else if (r === "jungle") {
     const pet = pickFirst(JUNGLE_PETS[archetype], items, taken) ?? pickFirst(JUNGLE_PETS.fighter_ad, items, taken);
     if (pet) start.push(pet);
   } else if (r === "support" && archetype !== "support_tank" && archetype !== "enchanter") {
@@ -494,7 +525,7 @@ export function buildFor(data: GameData, champ: Champion, role?: Role, enemies: 
     const first = pickFirst(def.start, items, taken);
     if (first) start.push(first);
   }
-  if (POTION in items) {
+  if (POTION in items && !start.some((s) => s.id === POTION)) {
     const count = r === "support" || r === "jungle" ? 1 : start[0]?.id === "1056" ? 2 : 1;
     start.push({
       id: POTION,
@@ -551,6 +582,7 @@ export function buildFor(data: GameData, champ: Champion, role?: Role, enemies: 
 
   // Enemy adaptation: counter items replace late slots, in priority order
   const situational: Pick[] = [];
+  const handSituational = (hb?.situational ?? []).filter((s) => s.id in items);
   const counters: Pick[] = [];
   if (profile) {
     const fam = family(archetype);
@@ -576,6 +608,12 @@ export function buildFor(data: GameData, champ: Champion, role?: Role, enemies: 
   while (late.length < 2 && pool.length) late.push(pool.shift()!);
   while (late.length < 2 && rest.length) late.push(rest.shift()!);
   situational.push(...pool, ...rest);
+  for (const s of handSituational) {
+    if (!late.some((p) => p.id === s.id) && !core.some((p) => p.id === s.id) && !situational.some((p) => p.id === s.id)) {
+      situational.push({ id: s.id, reason: s.reason });
+      taken.add(s.id);
+    }
+  }
   if (counters.length) notes.push("Поздние предметы подобраны под состав врагов.");
 
   if (profile && profile.stealth.length && CONTROL_WARD in items) {
@@ -603,7 +641,7 @@ export function buildFor(data: GameData, champ: Champion, role?: Role, enemies: 
     add("cleanse", "Если у врагов много контроля: снимает оглушения.");
   }
 
-  const summoners = summonersFor(r, archetype, profile, data.summoners);
+  const summoners = summonersFor(r, archetype, profile, data.summoners, hand?.summoners);
   if (summoners.some((s) => s.adapted)) notes.push("Заклинание призывателя заменено под состав врагов.");
 
   return { archetype, role: r, start, boots, core, late, situational, summoners, notes };
@@ -652,7 +690,7 @@ export const SHARDS: Record<number, { name: string; icon: string }> = {
 };
 
 /** Allowed shard ids for each of the three shard rows. */
-const SHARD_ROWS: number[][] = [
+export const SHARD_ROWS: number[][] = [
   [5008, 5005, 5007],
   [5008, 5010, 5001],
   [5011, 5013, 5001],
@@ -823,9 +861,24 @@ function resolveRune(
   return { id: fallback.id, reason: `Руна подобрана автоматически: прежняя рекомендация исчезла из игры в этом патче.` };
 }
 
-export function runesFor(data: GameData, champ: Champion, role?: Role): RunePage {
+function handTemplate(data: GameData, g: GuideRunes): RuneTemplate | null {
+  const row = (id: number, tree: number) => (data.runes[id]?.treeId === tree ? data.runes[id].slot : -1);
+  const primary = g.primary.map((p): RuneChoice => [p.id, p.reason]);
+  const secondary = g.secondary.map((p): [number, RuneChoice] => [row(p.id, g.secondaryTree), [p.id, p.reason]]);
+  if (primary.length !== 3 || secondary.length !== 2 || secondary.some(([r]) => r < 1)) return null;
+  return {
+    primaryTree: g.primaryTree,
+    keystone: [g.keystone.id, g.keystone.reason],
+    primary: primary as RuneTemplate["primary"],
+    secondaryTree: g.secondaryTree,
+    secondary: secondary as RuneTemplate["secondary"],
+    shards: (g.shards?.length === 3 ? g.shards.map((s): RuneChoice => [s.id, s.reason]) : [S_ADAPTIVE, S_ADAPTIVE, S_HP]) as RuneTemplate["shards"],
+  };
+}
+
+export function runesFor(data: GameData, champ: Champion, role?: Role, hand?: GuideRunes): RunePage {
   const r = role ?? championRoles(champ.id, champ.tags)[0];
-  const t = runeTemplate(archetypeFor(champ, r), r);
+  const t = (hand && handTemplate(data, hand)) || runeTemplate(archetypeFor(champ, r), r);
   const keystone = resolveRune(data, t.primaryTree, 0, t.keystone);
   const primary = t.primary.map((c, i) => resolveRune(data, t.primaryTree, i + 1, c)).filter(Boolean) as Pick<number>[];
   const secondary = t.secondary.map(([row, c]) => resolveRune(data, t.secondaryTree, row, c)).filter(Boolean) as Pick<number>[];
@@ -889,6 +942,18 @@ function scoreSpell(champ: Champion, idx: number, archetype: Archetype): { score
   // Tie-break: Q, then E, then W (W is most often a utility spell).
   score += [0.3, 0.1, 0.2, 0][idx];
   return { score, why: why.join(" и ") || "даёт полезный эффект" };
+}
+
+/** Skill order from a hand-written guide; the max order is derived from when each ability is finished. */
+export function skillOrderFromLevels(levels: SpellKey[], reason: string): SkillOrder {
+  const counts: Record<SpellKey, number> = { Q: 0, W: 0, E: 0, R: 0 };
+  const doneAt: Partial<Record<SpellKey, number>> = {};
+  levels.forEach((k, i) => {
+    counts[k] += 1;
+    if (counts[k] === 5) doneAt[k] = i;
+  });
+  const maxOrder = (["Q", "W", "E"] as SpellKey[]).sort((a, b) => (doneAt[a] ?? 99) - (doneAt[b] ?? 99));
+  return { levels, maxOrder, reason };
 }
 
 export function skillOrderFor(champ: Champion, archetype: Archetype): SkillOrder {

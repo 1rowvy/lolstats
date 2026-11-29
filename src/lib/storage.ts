@@ -1,0 +1,65 @@
+// Small user state persisted in localStorage: favorites, quiz records, learning plan progress.
+// Every component that uses the same key sees updates immediately.
+
+import { useCallback, useSyncExternalStore } from "react";
+
+const PREFIX = "lolstats:";
+const listeners = new Map<string, Set<() => void>>();
+const cache = new Map<string, unknown>();
+
+function read<T>(key: string, fallback: T): T {
+  if (cache.has(key)) return cache.get(key) as T;
+  let value = fallback;
+  try {
+    const raw = localStorage.getItem(PREFIX + key);
+    if (raw !== null) value = JSON.parse(raw) as T;
+  } catch {
+    // broken JSON or storage disabled: use the default
+  }
+  cache.set(key, value);
+  return value;
+}
+
+function write<T>(key: string, value: T) {
+  cache.set(key, value);
+  try {
+    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+  } catch {
+    // storage full or disabled: keep the value in memory for this session
+  }
+  listeners.get(key)?.forEach((l) => l());
+}
+
+export function useStored<T>(key: string, fallback: T): [T, (next: T | ((prev: T) => T)) => void] {
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      let set = listeners.get(key);
+      if (!set) listeners.set(key, (set = new Set()));
+      set.add(cb);
+      return () => set!.delete(cb);
+    },
+    [key],
+  );
+  const value = useSyncExternalStore(subscribe, () => read(key, fallback));
+  const setValue = useCallback(
+    (next: T | ((prev: T) => T)) => {
+      const prev = read(key, fallback);
+      write(key, typeof next === "function" ? (next as (p: T) => T)(prev) : next);
+    },
+    // fallback is a constant at every call site
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key],
+  );
+  return [value, setValue];
+}
+
+const EMPTY: string[] = [];
+
+export function useFavorites() {
+  const [favorites, setFavorites] = useStored<string[]>("favorites", EMPTY);
+  const toggle = useCallback(
+    (id: string) => setFavorites((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id])),
+    [setFavorites],
+  );
+  return { favorites, isFavorite: (id: string) => favorites.includes(id), toggle };
+}

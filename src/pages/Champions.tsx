@@ -3,7 +3,9 @@ import { useGameData } from "../lib/data";
 import { CLASS_NAMES, DIFFICULTY_NAMES, difficultyLevel } from "../lib/ddragon";
 import { useNav } from "../lib/nav";
 import { ChampionIcon } from "../components/Icons";
-import { championRoles, ROLES, ROLE_SHORT, type Role } from "../data/roles";
+import { ROLES, ROLE_SHORT, type Role } from "../data/roles";
+import { guideRoles } from "../lib/guides";
+import { useFavorites } from "../lib/storage";
 import { hasHandGuide } from "../data/champions";
 
 const CLASSES = Object.keys(CLASS_NAMES);
@@ -16,18 +18,21 @@ export default function Champions() {
   const [cls, setCls] = useState<string | null>(null);
   const [diff, setDiff] = useState<1 | 2 | 3 | null>(null);
   const [onlyGuides, setOnlyGuides] = useState(false);
+  const [onlyFav, setOnlyFav] = useState(false);
+  const { favorites, isFavorite } = useFavorites();
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return championList.filter((c) => {
       if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q)) return false;
-      if (role && !championRoles(c.id, c.tags).includes(role)) return false;
+      if (role && !guideRoles(c).includes(role)) return false;
       if (cls && !c.tags.includes(cls)) return false;
       if (diff && difficultyLevel(c) !== diff) return false;
       if (onlyGuides && !hasHandGuide(c.id)) return false;
+      if (onlyFav && !favorites.includes(c.id)) return false;
       return true;
     });
-  }, [championList, query, role, cls, diff, onlyGuides]);
+  }, [championList, query, role, cls, diff, onlyGuides, onlyFav, favorites]);
 
   return (
     <div className="page">
@@ -72,6 +77,10 @@ export default function Champions() {
             <input type="checkbox" checked={onlyGuides} onChange={(e) => setOnlyGuides(e.target.checked)} />
             только с ручным гайдом
           </label>
+          <label className="check">
+            <input type="checkbox" checked={onlyFav} onChange={(e) => setOnlyFav(e.target.checked)} />
+            только избранные
+          </label>
         </div>
       </div>
 
@@ -84,13 +93,18 @@ export default function Champions() {
               <ChampionIcon champ={c} size={72} />
               {hasHandGuide(c.id) && (
                 <span className="badge-guide" title="Есть подробный ручной гайд">
+                  ✎
+                </span>
+              )}
+              {isFavorite(c.id) && (
+                <span className="badge-fav" title="В избранном">
                   ★
                 </span>
               )}
             </div>
             <span className="champ-card-name">{c.name}</span>
             <span className="champ-card-meta">
-              {championRoles(c.id, c.tags)
+              {guideRoles(c)
                 .slice(0, 2)
                 .map((r) => ROLE_SHORT[r])
                 .join(" · ")}

@@ -299,3 +299,31 @@ kbd {
   .guide-cols, .items-layout { grid-template-columns: 1fr; }
   .items-side { position: static; }
 }
+
+/* ---------- guide: stage 3 ---------- */
+.col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.col .card + .card { margin-top: 0; }
+.phases { margin: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+.phase dt { color: var(--gold); font-weight: 600; font-size: 0.9rem; }
+.phase dd { margin: 0.15rem 0 0; color: #d3d8e1; }
+.combos { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 1.1rem; }
+.combos p { margin: 0.3rem 0 0; }
+.combo-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.4rem; }
+.combo-step { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.combo-step img { border-radius: 6px; border: 1px solid var(--line); display: block; }
+.combo-step kbd { font-size: 0.7rem; }
+.combo-aa { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--line); background: var(--bg-2); font-size: 1.1rem; }
+.combo-arrow { color: var(--muted); padding-bottom: 1.1rem; }
+.tips.plus li::marker { content: "+  "; color: var(--ok); font-weight: 700; }
+.tips.minus li::marker { content: "–  "; color: var(--danger); font-weight: 700; }
+.warn { border: 1px solid var(--gold); background: rgba(200, 170, 110, 0.08); color: var(--gold-2); border-radius: 8px; padding: 0.7rem 1rem; margin-bottom: 0.9rem; font-size: 0.92rem; }
+.fav-btn { background: none; border: none; color: var(--muted); font-size: 1.5rem; padding: 0 0.4rem; vertical-align: 0.05em; }
+.fav-btn.on { color: var(--gold); }
+.fav-btn:hover { color: var(--gold-2); }
+.matchups { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+.matchups li { display: flex; gap: 0.7rem; align-items: flex-start; padding-left: 0.6rem; border-left: 3px solid var(--line); }
+.matchups li.hard { border-left-color: var(--danger); }
+.matchups li.easy { border-left-color: var(--ok); }
+.icon-link { padding: 0; border: none; background: none; flex: none; }
+.badge-fav { position: absolute; top: -6px; left: -6px; color: var(--gold); font-size: 15px; text-shadow: 0 0 3px #000; }
+.tips + h3 { margin-top: 1.1rem; }

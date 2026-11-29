@@ -1,13 +1,36 @@
 import { useGameData } from "../lib/data";
 import { useNav } from "../lib/nav";
+import { useFavorites } from "../lib/storage";
 import { ChampionIcon } from "../components/Icons";
+import { hasHandGuide } from "../data/champions";
 
 // Champions from the beginner pool in PLAN.md.
 const BEGINNER_POOL = ["Garen", "Malphite", "Darius", "Warwick", "Amumu", "MasterYi", "Annie", "Lux", "Malzahar", "MissFortune", "Ashe", "Caitlyn", "Leona", "Soraka", "Morgana"];
 
-export default function Home() {
-  const { champions, version, offline } = useGameData();
+function ChampRow({ ids }: { ids: string[] }) {
+  const { champions } = useGameData();
   const nav = useNav();
+  return (
+    <div className="pool">
+      {ids
+        .filter((id) => champions[id])
+        .map((id) => (
+          <button key={id} className="champ-card small" onClick={() => nav.openChampion(id)}>
+            <div className="champ-card-img">
+              <ChampionIcon champ={champions[id]} size={56} />
+              {hasHandGuide(id) && <span className="badge-guide">✎</span>}
+            </div>
+            <span className="champ-card-name">{champions[id].name}</span>
+          </button>
+        ))}
+    </div>
+  );
+}
+
+export default function Home() {
+  const { version, offline } = useGameData();
+  const nav = useNav();
+  const { favorites } = useFavorites();
   return (
     <div className="page">
       <header className="page-head">
@@ -17,25 +40,39 @@ export default function Home() {
           {offline && " (без интернета, используются сохранённые данные)"}
         </p>
       </header>
+
+      <div className="card">
+        <h3>Мои чемпионы</h3>
+        {favorites.length ? (
+          <ChampRow ids={favorites} />
+        ) : (
+          <p className="muted">
+            Пока пусто. Открой гайд чемпиона и нажми ☆ рядом с его именем, чтобы он появился здесь.
+          </p>
+        )}
+      </div>
+
       <div className="card">
         <h3>С чего начать</h3>
         <p>
           Выбери одного-двух простых чемпионов и играй только ими первые игры. Так ты быстрее выучишь их умения и
-          поймёшь, что происходит в игре. Вот хороший пул для новичка:
+          поймёшь, что происходит в игре. Для этих чемпионов есть подробные ручные гайды:
         </p>
-        <div className="pool">
-          {BEGINNER_POOL.filter((id) => champions[id]).map((id) => (
-            <button key={id} className="champ-card small" onClick={() => nav.openChampion(id)}>
-              <ChampionIcon champ={champions[id]} size={56} />
-              <span className="champ-card-name">{champions[id].name}</span>
-            </button>
-          ))}
-        </div>
+        <ChampRow ids={BEGINNER_POOL} />
       </div>
+
       <div className="home-links">
+        <button className="card link-card" onClick={() => nav.go("learn")}>
+          <h3>Обучение</h3>
+          <p className="muted">План обучения и гайды по основам: карта, роли, фарм, обзор, объекты.</p>
+        </button>
+        <button className="card link-card" onClick={() => nav.go("quiz")}>
+          <h3>Квизы</h3>
+          <p className="muted">Проверь себя: умения, клавиши, цены предметов, сборка против врагов.</p>
+        </button>
         <button className="card link-card" onClick={() => nav.go("champions")}>
           <h3>Чемпионы</h3>
-          <p className="muted">Гайд по каждому чемпиону: сборка, руны, порядок умений.</p>
+          <p className="muted">Гайд по каждому чемпиону: как играть, сборка, руны, порядок умений.</p>
         </button>
         <button className="card link-card" onClick={() => nav.go("items")}>
           <h3>Предметы</h3>
