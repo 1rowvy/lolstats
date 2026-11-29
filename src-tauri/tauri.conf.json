@@ -32,6 +32,18 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBGRTY5RkY0RTM1NTFCQjUKUldTMUcxWGo5Si9tRDFvY3lVL3V1QWI1SUovbDY0SFoyd3ZrT3dyNGFiR2loRFF6SWFjZlJSeWkK",
+      "endpoints": [
+        "https://github.com/1rowvy/lolstats/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

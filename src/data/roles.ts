@@ -68,3 +68,21 @@ export function championRoles(id: string, tags: string[] = []): Role[] {
   if (main === "Tank") return ["top", "support"];
   return ["top"];
 }
+
+/**
+ * Fills unknown roles of one team: each champion gets its first usual role that nobody in the team has yet.
+ * `known[i]` is the role reported by the game (or null); champions without data keep null.
+ */
+export function fillRoles(champs: ({ id: string; tags: string[] } | null)[], known: (Role | null)[]): (Role | null)[] {
+  const roles = [...known];
+  const taken = new Set(roles.filter(Boolean));
+  champs.forEach((c, i) => {
+    if (roles[i] || !c) return;
+    const r = championRoles(c.id, c.tags).find((x) => !taken.has(x));
+    if (r) {
+      roles[i] = r;
+      taken.add(r);
+    }
+  });
+  return roles;
+}

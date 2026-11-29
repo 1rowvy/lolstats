@@ -1,4 +1,7 @@
 mod ddragon;
+mod lcu;
+mod live;
+mod overlay;
 
 use std::time::Duration;
 
@@ -17,8 +20,19 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(Http(http))
-        .invoke_handler(tauri::generate_handler![ddragon::ddragon_version, ddragon::ddragon_file])
+        .manage(live::LocalHttp(live::local_client()))
+        .manage(lcu::LcuState::default())
+        .invoke_handler(tauri::generate_handler![
+            ddragon::ddragon_version,
+            ddragon::ddragon_file,
+            live::live_game_data,
+            lcu::lcu_get,
+            overlay::overlay_show,
+            overlay::overlay_hide,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

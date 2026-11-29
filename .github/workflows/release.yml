@@ -44,6 +44,9 @@ jobs:
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signs the update bundles; the app checks updates against the public key in tauri.conf.json.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
           releaseName: "lolstats v__VERSION__"
@@ -51,4 +54,6 @@ jobs:
             Windows: скачай `*-setup.exe` (или `.msi`) и установи.
             Linux: `.AppImage`, `.deb` или `.rpm` (только справочник, квизы, гайды и статистика через Riot API — сам LoL на Linux не работает).
           releaseDraft: true
+          # latest.json for the in-app updater; it works once the draft is published.
+          includeUpdaterJson: true
           prerelease: false

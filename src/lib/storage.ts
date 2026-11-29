@@ -89,3 +89,67 @@ const NO_RECORDS: Record<string, QuizRecord> = {};
 export function useQuizRecords() {
   return useStored<Record<string, QuizRecord>>("quiz-records", NO_RECORDS);
 }
+
+/** A finished match seen by the live coach (real or demo). Stage 7 statistics read these too. */
+export interface LocalMatch {
+  /** unique per match */
+  id: string;
+  /** ISO date of the end of the match */
+  date: string;
+  demo: boolean;
+  champion: string;
+  role: string | null;
+  result: "win" | "lose" | null;
+  kills: number;
+  deaths: number;
+  assists: number;
+  cs: number;
+  wardScore: number;
+  duration: number;
+  items: string[];
+  // Details for the post-game breakdown (missing in matches saved by older versions).
+  opponent?: string | null;
+  allies?: string[];
+  enemies?: string[];
+  teamKills?: number;
+  netWorth?: number;
+  timeline?: MatchSample[];
+  /** completed legendary items and boots */
+  buys?: { t: number; id: string }[];
+  marks?: MatchMark[];
+}
+
+export interface MatchSample {
+  /** game time, seconds */
+  t: number;
+  cs: number;
+  /** own items + gold in the pocket */
+  nw: number;
+  lvl: number;
+  /** our team's item gold minus the enemy team's, as seen in the scoreboard */
+  diff: number;
+  oppCs: number | null;
+}
+
+export interface MatchMark {
+  t: number;
+  k: "kill" | "death" | "assist" | "dragon" | "baron" | "herald" | "grubs" | "turret" | "inhib";
+  /** objectives: taken by our team */
+  ally?: boolean;
+  /** kills/deaths: the other champion (Data Dragon id), or "turret" */
+  by?: string;
+}
+
+const NO_MATCHES: LocalMatch[] = [];
+const HISTORY_KEY = "live-history";
+const HISTORY_MAX = 100;
+
+export function saveLocalMatch(m: LocalMatch) {
+  const prev = read<LocalMatch[]>(HISTORY_KEY, NO_MATCHES);
+  if (prev.some((p) => p.id === m.id)) return;
+  write(HISTORY_KEY, [m, ...prev].slice(0, HISTORY_MAX));
+}
+
+export function useLocalHistory() {
+  return useStored<LocalMatch[]>(HISTORY_KEY, NO_MATCHES);
+}

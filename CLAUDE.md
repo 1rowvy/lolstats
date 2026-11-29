@@ -24,6 +24,9 @@ npm run tauri build      # local bundle for the current OS
 npm run check:guides     # validate hand-written guides against the current patch (once scripts/check-guides.ts exists)
 ```
 
+Releases are signed for the in-app updater: GitHub secret `TAURI_SIGNING_PRIVATE_KEY` holds the contents of
+`~/.tauri/lolstats.key` (never commit it). The key has no password, so `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` is unset. The updater reads
+`latest.json` from the latest *published* release.
 Releases: bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a `v*` tag.
 `.github/workflows/release.yml` builds Windows and Linux installers into a draft GitHub release.
 `.github/workflows/ci.yml` type-checks the frontend and runs `cargo check` on pushes and PRs.
@@ -62,6 +65,10 @@ Releases: bump the version in `package.json`, `src-tauri/tauri.conf.json` and `s
 ## Rules
 
 - Comply with Riot's third-party policy: read-only, no automation of gameplay, no info the player could not see.
+  In-game features (live coach, overlay) highlight and explain, they never dictate decisions ("go to base", "go to dragon");
+  no power-spike/level alerts, no enemy cooldown or ultimate timers. The overlay is a separate click-through window
+  (never inject into the game) and shows only static guide data plus the player's own state.
+  Never read or show player names in champion select.
   Do not scrape u.gg/op.gg/etc. Builds come from our own heuristic engine (`src/lib/builds.ts`).
 - Item lists in the build engine are referenced by item ID with fallbacks. Always filter against the current
   patch's `item.json` (Summoner's Rift = map `11`, purchasable), because items change every season.
